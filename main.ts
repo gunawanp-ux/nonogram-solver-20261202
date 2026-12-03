@@ -503,8 +503,13 @@ function main(): void {
   const inputDir = process.env.MAKEFUN_INPUT_DIR ?? '/input';
   const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
   const ids = readdirSync(inputDir).sort();
-  for (const id of ids) {
-    const puzzle = parsePuzzle(readFileSync(join(inputDir, id, 'puzzle.txt'), 'utf8'));
+  // Solve smallest first (ties by id): the work budget is spent where it
+  // pays off, and a hard puzzle cannot starve an easier one that comes
+  // after it in id order.
+  const jobs = ids
+    .map((id) => ({ id, puzzle: parsePuzzle(readFileSync(join(inputDir, id, 'puzzle.txt'), 'utf8')) }))
+    .sort((a, b) => Math.max(a.puzzle.width, a.puzzle.height) - Math.max(b.puzzle.width, b.puzzle.height) || (a.id < b.id ? -1 : 1));
+  for (const { id, puzzle } of jobs) {
     const grid = solvePuzzle(puzzle);
     const lines: string[] = [];
     for (let r = 0; r < puzzle.height; r++) {
